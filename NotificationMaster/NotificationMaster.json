@@ -1,9 +1,9 @@
 ﻿{
-  "Name": "NotificationMaster",
+  "Name": "NotificationMaster+",
   "Author": "NightmareXIV",
   "Description": "Notifies you about various events while your game is minimized.",
   "Punchline": "Currently supports notifications: chat messages, approaching map flag, duty found, ending of cutscenes, gp restoration, error during logging in, mob has been pulled.",
-  "RepoUrl": "https://github.com/NightmareXIV/NotificationMaster",
+  "RepoUrl": "https://github.com/aerion470/NotificationMaster-Plus",
     "Tags": [
         "notification"
     ],
