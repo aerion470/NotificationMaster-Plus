@@ -21,16 +21,21 @@ internal partial class ConfigGui : IDisposable
 
     internal void Draw()
     {
-        if(p.PauseUntil > Environment.TickCount64)
+        if(!open && !p.cfg.ShowPauseOverlay) return;
+        var now = Environment.TickCount64;
+        string text = null;
+        if(p.PauseUntil > now)
         {
-            ImGuiHelpers.ForceNextWindowMainViewport();
-            var sb = new StringBuilder("NotificationMaster is paused");
+            text = "NotificationMaster is paused";
             if(p.PauseUntil != long.MaxValue)
             {
-                var ts = TimeSpan.FromMilliseconds(p.PauseUntil - Environment.TickCount64);
-                sb.Append($" for {(ts.Days * 60 + ts.Hours):D2}:{ts.Minutes:D2}:{ts.Seconds:D2}");
+                var remaining = TimeSpan.FromMilliseconds(p.PauseUntil - now);
+                text += $" for {(long)remaining.TotalHours:D2}:{remaining.Minutes:D2}:{remaining.Seconds:D2}";
             }
-            var text = sb.ToString();
+        }
+        if(text != null && p.cfg.ShowPauseOverlay)
+        {
+            ImGuiHelpers.ForceNextWindowMainViewport();
             var dims = ImGui.CalcTextSize(text);
             ImGuiHelpers.SetNextWindowPosRelativeMainViewport(new Vector2(ImGuiHelpers.MainViewport.Size.X / 2 - dims.X / 2, 10f));
             ImGui.Begin("NotificationMasterPauseWarning", ImGuiWindowFlags.NoNav
@@ -48,6 +53,9 @@ internal partial class ConfigGui : IDisposable
             ImGui.PushStyleVar(ImGuiStyleVar.WindowMinSize, new Vector2(650f, 200f));
             if(ImGui.Begin("NotificationMaster configuration", ref open))
             {
+                if(text != null) ImGui.TextColored(ImGuiColors.DalamudOrange, text);
+                if(ImGui.Checkbox("Show pause warning over the game", ref p.cfg.ShowPauseOverlay))
+                    p.cfg.Save();
                 if(p.fileSelector.IsSelecting())
                 {
                     ImGui.Text("Awaiting file selection...");

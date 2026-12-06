@@ -9,6 +9,8 @@ internal class Configuration : IEzConfig
     private IDalamudPluginInterface pluginInterface;
     public int Version { get; set; } = 1;
 
+    public bool ShowPauseOverlay = false;
+
     public bool gp_Enable = false;
     public bool gp_ShowToastNotification = true;
     public bool gp_FlashTrayIcon = true;
