@@ -52,7 +52,8 @@ public class NotificationMaster : IDalamudPlugin
             audioPlayer = new(this);
 
             configGui = new(this);
-            Svc.PluginInterface.UiBuilder.OpenConfigUi += delegate { configGui.open = true; };
+            Svc.PluginInterface.UiBuilder.OpenConfigUi += OpenWindow;
+            Svc.PluginInterface.UiBuilder.OpenMainUi += OpenWindow;
 
             if(cfg.gp_Enable) GpNotify.Setup(true, this);
             if(cfg.cutscene_Enable) CutsceneEnded.Setup(true, this);
@@ -82,6 +83,8 @@ public class NotificationMaster : IDalamudPlugin
             EzIPC.Init(this);
         });
     }
+
+    private void OpenWindow() => configGui.open = true;
 
     private void OnCommand(string command, string arguments)
     {
@@ -126,6 +129,8 @@ public class NotificationMaster : IDalamudPlugin
 
     public void Dispose()
     {
+        Svc.PluginInterface.UiBuilder.OpenMainUi -= OpenWindow;
+        Svc.PluginInterface.UiBuilder.OpenConfigUi -= OpenWindow;
         TrayIconManager.DestroyIcon();
         GpNotify.Setup(false, this);
         CutsceneEnded.Setup(false, this);
