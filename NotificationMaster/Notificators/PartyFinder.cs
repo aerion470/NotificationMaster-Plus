@@ -29,7 +29,7 @@ internal unsafe class PartyFinder : IDisposable
         Svc.Framework.Update += Tick;
 
         Svc.Hook.InitializeFromAttributes(this);
-        ShowLogMessageHook.Enable();
+        ShowLogMessageHook?.Enable();
     }
 
     private void Tick(object _)
@@ -84,6 +84,8 @@ internal unsafe class PartyFinder : IDisposable
 
     private void Notify(string message)
     {
+        // Keep tracking membership during a pause so resuming cannot replay old changes.
+        if(p.PauseUntil > Environment.TickCount64) return;
         if(p.cfg.partyFinder_FlashTrayIcon)
         {
             Native.Impl.FlashWindow();

@@ -24,6 +24,9 @@ internal class CfPop : IDisposable
 
     private void Pop(ContentFinderCondition e)
     {
+        // Even a suppressed pop supersedes any reminder for the previous invitation.
+        extraNotify?.Dispose();
+        extraNotify = null;
         PluginLog.Debug("Cf pop " + e.Name.ToString());
         if(Svc.PluginInterface.InstalledPlugins.Any(x => x.InternalName == "AutoDuty" && x.IsLoaded && !p.AutoDutyIsStopped()))
         {
@@ -37,16 +40,14 @@ internal class CfPop : IDisposable
         }
         if(p.cfg.cfPop_NotifyIn30)
         {
-            if(extraNotify != null)
-            {
-                extraNotify.Dispose();
-            }
+            var dutyName = e.Name.ToString();
             extraNotify = new TickScheduler(delegate
             {
+                if(p.PauseUntil > Environment.TickCount64 || !p.cfg.cfPop_NotifyIn30) return;
                 if(!Utils.IsApplicationActivated && Svc.Condition[ConditionFlag.WaitingForDutyFinder]
                  && !Svc.Condition[ConditionFlag.WaitingForDuty])
                 {
-                    DoNotify(e.Name.ToString(), true);
+                    DoNotify(dutyName, true);
                 }
             }, 30 * 1000);
         }

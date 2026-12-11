@@ -75,7 +75,7 @@ public class NotificationMaster : IDalamudPlugin
             Svc.Commands.AddHandler("/pnotify", new CommandInfo(OnCommand)
             {
                 HelpMessage = "open/close configuration\n" +
-                "/pnotify shutup|s [time in minutes] - pause plugin for specified amount of minutes or until restart if time is not specified\n" +
+                "/pnotify pause|shutup|s [minutes] - pause until the timer ends or the plugin reloads\n" +
                 "/pnotify resume|r - resume plugin operation"
             });
             IPC = new();
@@ -86,44 +86,56 @@ public class NotificationMaster : IDalamudPlugin
 
     private void OpenWindow() => configGui.open = true;
 
+    internal void Pause(uint? minutes)
+    {
+        PauseUntil = PauseTimer.Deadline(Environment.TickCount64, minutes);
+    }
+
+    internal void Resume() => PauseUntil = 0;
+
     private void OnCommand(string command, string arguments)
     {
-        if(arguments == "")
+        var args = arguments.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if(args.Length == 0)
         {
             configGui.open = !configGui.open;
+            return;
         }
-        else
+
+        switch(args[0].ToLowerInvariant())
         {
-            var args = arguments.Split(' ');
-            if(args[0].Equals("shutup", StringComparison.OrdinalIgnoreCase) || args[0].Equals("s", StringComparison.OrdinalIgnoreCase))
-            {
+            case "pause":
+            case "shutup":
+            case "s":
                 if(args.Length == 1)
                 {
-                    PauseUntil = long.MaxValue;
-                    Notify.Success("Plugin paused until restart");
+                    Pause(null);
+                    Notify.Success("Notifications paused until plugin reload");
+                }
+                else if(args.Length == 2 && uint.TryParse(args[1], out var minutes))
+                {
+                    if(minutes == 0)
+                    {
+                        Resume();
+                        Notify.Success("Notifications resumed");
+                        return;
+                    }
+                    Pause(minutes);
+                    Notify.Success($"Notifications paused for {minutes} min");
                 }
                 else
                 {
-                    if(uint.TryParse(args[1], out var minutes))
-                    {
-                        PauseUntil = Environment.TickCount64 + minutes * 60 * 1000;
-                        Notify.Success($"Plugin paused for {minutes} minutes");
-                    }
-                    else
-                    {
-                        Notify.Error("Please enter amount of time in minutes");
-                    }
+                    Notify.Error("Enter a whole number of minutes, e.g. /pnotify pause 15");
                 }
-            }
-            else if(args[0].Equals("resume", StringComparison.OrdinalIgnoreCase) || args[0].Equals("r", StringComparison.OrdinalIgnoreCase))
-            {
-                PauseUntil = 0;
-                Notify.Success("Plugin operation resumed");
-            }
-            else
-            {
-                Notify.Error("Invanid command");
-            }
+                break;
+            case "resume":
+            case "r":
+                Resume();
+                Notify.Success("Notifications resumed");
+                break;
+            default:
+                Notify.Error("Use /pnotify, /pnotify pause [minutes] or /pnotify resume");
+                break;
         }
     }
 
