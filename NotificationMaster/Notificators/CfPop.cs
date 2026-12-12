@@ -44,7 +44,7 @@ internal class CfPop : IDisposable
             extraNotify = new TickScheduler(delegate
             {
                 if(p.PauseUntil > Environment.TickCount64 || !p.cfg.cfPop_NotifyIn30) return;
-                if(!Utils.IsApplicationActivated && Svc.Condition[ConditionFlag.WaitingForDutyFinder]
+                if((!Utils.IsApplicationActivated || p.cfg.cfPop_AlwaysExecute) && Svc.Condition[ConditionFlag.WaitingForDutyFinder]
                  && !Svc.Condition[ConditionFlag.WaitingForDuty])
                 {
                     DoNotify(dutyName, true);

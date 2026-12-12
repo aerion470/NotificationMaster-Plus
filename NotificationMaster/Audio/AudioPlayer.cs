@@ -7,8 +7,8 @@ namespace NotificationMaster;
 
 internal class AudioPlayer : IDisposable
 {
-    private BlockingCollection<(string path, bool stopOnFocus, float volume, bool repeat)> Playlist;
-    private bool StopAudio = false;
+    private BlockingCollection<(string path, bool stopOnFocus, float volume, bool repeat, int generation)> Playlist;
+    private int stopGeneration;
     private bool threadStarted = false;
     private Dictionary<string, Assembly> NAudio = [];
     internal AudioPlayer(NotificationMaster plugin)
@@ -60,7 +60,7 @@ internal class AudioPlayer : IDisposable
                         PluginLog.Warning("Playlist count was not 0, skipping current item...");
                         continue;
                     }
-                    StopAudio = false;
+                    if(audio.generation != Volatile.Read(ref stopGeneration)) continue;
                     PluginLog.Debug($"Beginning playing {audio.path}");
                     try
                     {
@@ -73,7 +73,7 @@ internal class AudioPlayer : IDisposable
                             outputDevice.Call("Init", [audioFile], true);
                             outputDevice.Call("Play", [], true);
                             while(Playlist.Count == 0
-                            && !StopAudio
+                            && audio.generation == Volatile.Read(ref stopGeneration)
                             && !P.IsDisposed
                             && !(audio.stopOnFocus && Utils.IsApplicationActivated))
                             {
@@ -128,12 +128,13 @@ internal class AudioPlayer : IDisposable
     public void Play(string path, bool stopOnFocus, float volume, bool repeat)
     {
         if(!threadStarted) BeginThread();
-        if(!Playlist.TryAdd((path, stopOnFocus, volume, repeat)))
+        var generation = Volatile.Read(ref stopGeneration);
+        if(!Playlist.TryAdd((path, stopOnFocus, volume, repeat, generation)))
         {
             var timeBegin = Environment.TickCount64;
             Task.Run(delegate
             {
-                Playlist.Add((path, stopOnFocus, volume, repeat));
+                Playlist.Add((path, stopOnFocus, volume, repeat, generation));
                 PluginLog.Warning($"Took extra {Environment.TickCount64 - timeBegin}ms to add audio into playlist");
             });
         }
@@ -146,12 +147,12 @@ internal class AudioPlayer : IDisposable
 
     public void Stop()
     {
-        StopAudio = true;
+        Interlocked.Increment(ref stopGeneration);
     }
 
     public void Dispose()
     {
-        StopAudio = true;
+        Interlocked.Increment(ref stopGeneration);
         Playlist.CompleteAdding();
     }
 }

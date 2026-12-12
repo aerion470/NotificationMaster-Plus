@@ -19,10 +19,12 @@ internal class CutsceneEnded : IDisposable
     private void HandleFrameworkUpdate(object _)
     {
         if(Svc.ClientState == null) return;
-        if(p.PauseUntil > Environment.TickCount64) return;
         var c = Svc.Condition[ConditionFlag.OccupiedInCutSceneEvent]
             || Svc.Condition[ConditionFlag.WatchingCutscene78];
-        if(isInCutscene && !c && (!Utils.IsApplicationActivated || p.cfg.cutscene_AlwaysExecute) &&
+        bool ended = isInCutscene && !c;
+        isInCutscene = c;
+        if(p.PauseUntil > Environment.TickCount64) return;
+        if(ended && (!Utils.IsApplicationActivated || p.cfg.cutscene_AlwaysExecute) &&
             (!p.cfg.cutscene_OnlyMSQ || ((ushort)Svc.ClientState.TerritoryType).EqualsAny<ushort>(1043, 1044, 1048)))
         {
             if(p.cfg.cutscene_FlashTrayIcon)
@@ -45,7 +47,6 @@ internal class CutsceneEnded : IDisposable
                 p.audioPlayer.Play(p.cfg.cutscene_SoundSettings);
             }
         }
-        isInCutscene = c;
     }
 
 

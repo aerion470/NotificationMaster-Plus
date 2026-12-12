@@ -38,7 +38,7 @@ internal partial class ConfigGui
                 }
             }
 
-            ImGui.Text("do the following if FFXIV is running in background: ");
+            ImGui.Checkbox("Execute actions even if game is active", ref p.cfg.partyFinder_AlwaysExecute);
 
             ImGui.Checkbox("Show tray notification", ref p.cfg.partyFinder_ShowToastNotification);
             ImGui.Checkbox("Flash taskbar icon", ref p.cfg.partyFinder_FlashTrayIcon);

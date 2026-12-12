@@ -1,6 +1,4 @@
-﻿using System.Diagnostics;
-
-namespace NotificationMaster;
+﻿namespace NotificationMaster;
 
 internal class Native
 {
@@ -77,7 +75,7 @@ internal class Native
             return false;       // No window is currently activated
         }
 
-        var procId = Process.GetCurrentProcess().Id;
+        var procId = Environment.ProcessId;
         int activeProcId;
         GetWindowThreadProcessId(activatedHandle, out activeProcId);
 
@@ -191,7 +189,7 @@ internal class Native
                 hwnd = FindWindowEx(IntPtr.Zero, hwnd, "FFXIVGAME", null);
                 if(hwnd == IntPtr.Zero) break;
                 GetWindowThreadProcessId(hwnd, out var pid);
-                if(pid == Process.GetCurrentProcess().Id) break;
+                if(pid == Environment.ProcessId) break;
             }
             return hwnd != IntPtr.Zero;
         }

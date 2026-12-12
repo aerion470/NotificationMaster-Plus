@@ -7,10 +7,19 @@ namespace NotificationMaster;
 internal unsafe class ApproachingMapFlag
 {
     private NotificationMaster p;
-    internal float flagX => AgentMap.Instance()->FlagMapMarker.XFloat;
-    internal float flagY => AgentMap.Instance()->FlagMapMarker.YFloat;
-    internal uint flagTerritory => AgentMap.Instance()->FlagMapMarker.TerritoryId;
-    internal bool isFlagSet => AgentMap.Instance()->IsFlagMarkerSet;
+    private readonly MapFlagTracker tracker = new();
+
+    internal static bool TryReadMarker(out uint zone, out Vector2 flag)
+    {
+        zone = 0;
+        flag = default;
+        var map = AgentMap.Instance();
+        if(map == null || !map->IsFlagMarkerSet) return false;
+        var marker = map->FlagMapMarker;
+        zone = marker.TerritoryId;
+        flag = new Vector2(marker.XFloat, marker.YFloat);
+        return true;
+    }
 
     public void Dispose()
     {
@@ -31,71 +40,35 @@ internal unsafe class ApproachingMapFlag
         }
     }
 
-    private bool IsEnabled = false;
-    private bool HasTriggered = false;
-    private bool DirectionX;
-    private bool DirectionY;
     private void ApproachingMapFlagWatcher(object _)
     {
-        if(p.PauseUntil > Environment.TickCount64 || (Utils.IsApplicationActivated || p.cfg.mapFlag_AlwaysExecute) || Svc.Objects.LocalPlayer == null ||
-            Svc.Condition[ConditionFlag.BetweenAreas] || Svc.Condition[ConditionFlag.BetweenAreas51] ||
-             isFlagSet == false || flagTerritory != Svc.ClientState.TerritoryType)
+        if(!MapFlagTracker.CanWatch(p.PauseUntil > Environment.TickCount64, Utils.IsApplicationActivated,
+                p.cfg.mapFlag_AlwaysExecute)
+            || Svc.Objects.LocalPlayer is not { } player
+            || Svc.Condition[ConditionFlag.BetweenAreas] || Svc.Condition[ConditionFlag.BetweenAreas51]
+            || !TryReadMarker(out var zone, out var flag) || zone != Svc.ClientState.TerritoryType)
         {
-            IsEnabled = false;
-            HasTriggered = false;
+            tracker.Reset();
+            return;
         }
-        else
+
+        var position = player.Position;
+        switch(tracker.Observe(zone, flag, new Vector2(position.X, position.Z),
+            p.cfg.mapFlag_TriggerDistance, p.cfg.mapFlag_TriggerOnCross, p.cfg.mapFlag_CrossDelta))
         {
-            if(!IsEnabled)
-            {
-                UpdateDirections();
-            }
-            if(Vector2.Distance(new Vector2(flagX, flagY),
-                new Vector2(Svc.Objects.LocalPlayer.Position.X,
-                Svc.Objects.LocalPlayer.Position.Z)) <= p.cfg.mapFlag_TriggerDistance)
-            {
-                if(IsEnabled && !HasTriggered)
-                {
-                    PluginLog.Debug($"{ImGui.GetFrameCount()} Distance reached, notification fired");
-                    DoNotify("You have reached your destination!");
-                }
-                HasTriggered = true;
-            }
-            else
-            {
-                HasTriggered = false;
-            }
-            if((!DirectionX && flagX > Svc.Objects.LocalPlayer.Position.X + p.cfg.mapFlag_CrossDelta)
-                || (DirectionX && flagX < Svc.Objects.LocalPlayer.Position.X - p.cfg.mapFlag_CrossDelta))
-            {
-                if(IsEnabled && !HasTriggered && p.cfg.mapFlag_TriggerOnCross)
-                {
-                    PluginLog.Debug($"{ImGui.GetFrameCount()} Crossed X line, notification fired");
-                    DoNotify("You have crossed your destination border (X)!");
-                }
-                UpdateDirections();
-            }
-            if((!DirectionY && flagY > Svc.Objects.LocalPlayer.Position.Z + p.cfg.mapFlag_CrossDelta)
-                || (DirectionY && flagY < Svc.Objects.LocalPlayer.Position.Z - p.cfg.mapFlag_CrossDelta))
-            {
-                if(IsEnabled && !HasTriggered && p.cfg.mapFlag_TriggerOnCross)
-                {
-                    PluginLog.Debug($"{ImGui.GetFrameCount()} Crossed Y line, notification fired");
-                    DoNotify("You have crossed your destination border (Y)!");
-                }
-                UpdateDirections();
-            }
-            IsEnabled = true;
+            case FlagAlert.Arrived: DoNotify("You have reached your destination!"); break;
+            case FlagAlert.CrossedX: DoNotify("You have crossed your destination border (X)!"); break;
+            case FlagAlert.CrossedY: DoNotify("You have crossed your destination border (Y)!"); break;
         }
     }
 
     private void DoNotify(string s)
     {
-        if(p.cfg.mapFlag_FlashTrayIcon)
+        if(p.cfg.mapFlag_FlashTrayIcon && !Utils.IsApplicationActivated)
         {
             Native.Impl.FlashWindow();
         }
-        if(p.cfg.mapFlag_AutoActivateWindow) Native.Impl.Activate();
+        if(p.cfg.mapFlag_AutoActivateWindow && !Utils.IsApplicationActivated) Native.Impl.Activate();
         if(p.cfg.mapFlag_ShowToastNotification)
         {
             TrayIconManager.ShowToast(s, "");
@@ -112,13 +85,6 @@ internal unsafe class ApproachingMapFlag
         {
             p.audioPlayer.Play(p.cfg.mapFlag_SoundSettings);
         }
-    }
-
-    private void UpdateDirections()
-    {
-        DirectionX = flagX > Svc.Objects.LocalPlayer.Position.X;
-        DirectionY = flagY > Svc.Objects.LocalPlayer.Position.Z;
-        //Svc.Chat.Print($"Directions: {DirectionX}, {DirectionY}");
     }
 
     internal static void Setup(bool enable, NotificationMaster p)

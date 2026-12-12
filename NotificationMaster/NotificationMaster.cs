@@ -89,6 +89,8 @@ public class NotificationMaster : IDalamudPlugin
     internal void Pause(uint? minutes)
     {
         PauseUntil = PauseTimer.Deadline(Environment.TickCount64, minutes);
+        audioPlayer?.Stop();
+        httpMaster?.DiscardPending();
     }
 
     internal void Resume() => PauseUntil = 0;
@@ -98,6 +100,7 @@ public class NotificationMaster : IDalamudPlugin
         var args = arguments.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if(args.Length == 0)
         {
+            if(configGui.open) cfg.Save();
             configGui.open = !configGui.open;
             return;
         }
@@ -153,6 +156,7 @@ public class NotificationMaster : IDalamudPlugin
         MobPulled.Setup(false, this);
         FishBite.Setup(false, this);
         ThreadUpdActivated.Dispose();
+        httpMaster?.Dispose();
         audioPlayer.Dispose();
         cfg.Save();
         configGui.Dispose();

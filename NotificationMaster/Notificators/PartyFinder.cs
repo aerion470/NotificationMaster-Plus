@@ -85,13 +85,13 @@ internal unsafe class PartyFinder : IDisposable
     private void Notify(string message)
     {
         // Keep tracking membership during a pause so resuming cannot replay old changes.
-        if(p.PauseUntil > Environment.TickCount64) return;
-        if(p.cfg.partyFinder_FlashTrayIcon)
+        if(p.PauseUntil > Environment.TickCount64 || (Utils.IsApplicationActivated && !p.cfg.partyFinder_AlwaysExecute)) return;
+        if(p.cfg.partyFinder_FlashTrayIcon && !Utils.IsApplicationActivated)
         {
             Native.Impl.FlashWindow();
         }
 
-        if(p.cfg.partyFinder_AutoActivateWindow)
+        if(p.cfg.partyFinder_AutoActivateWindow && !Utils.IsApplicationActivated)
         {
             Native.Impl.Activate();
         }

@@ -10,6 +10,8 @@ internal partial class ConfigGui
         ImGui.SameLine();
         if(ImGui.CollapsingHeader("Perform following HTTP requests:"))
         {
+            if(p.httpMaster.LastResult is { } result) ImGui.TextWrapped($"Most recent HTTP request across all alerts   {result}");
+            if(p.httpMaster.Dropped > 0) ImGui.TextWrapped($"Requests skipped because the queue was full   {p.httpMaster.Dropped}");
             ImGui.TextUnformatted("You may use following placeholders:\n" + placeholders);
             if(ImGui.Button("-  Add  -"))
             {
@@ -28,13 +30,14 @@ internal partial class ConfigGui
                 ImGui.SameLine();
                 if(ImGui.Button("Test##" + i))
                 {
-                    p.httpMaster.DoRequests(l,
+                    p.httpMaster.DoRequests([e],
                         [
                             ["$N", "The Aurum Vale"],
                             ["$T", "45"]
                         ]
                     );
                 }
+                if(ImGui.IsItemHovered()) ImGui.SetTooltip("Send a test to this URL only.");
                 ImGui.SameLine();
                 ImGui.Text("URL:");
                 ImGui.SameLine();
@@ -44,7 +47,7 @@ internal partial class ConfigGui
                 ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
                 ImGui.InputText("##url" + i, ref e.URI, 100000);
                 ImGui.Text("Content:");
-                ImGui.InputTextMultiline("##MultilineContent" + i, ref e.Content, 1000000, new Vector2(ImGui.GetContentRegionAvail().X, Math.Min((e.Content.Split('\n').Length + 1) * ImGui.CalcTextSize("AAAAAAAA").Y, 300f)));
+                ImGui.InputTextMultiline("##MultilineContent" + i, ref e.Content, 1000000, new Vector2(ImGui.GetContentRegionAvail().X, Math.Min((e.Content.AsSpan().Count('\n') + 2) * ImGui.CalcTextSize("AAAAAAAA").Y, 300f)));
                 ImGui.Separator();
             }
             try

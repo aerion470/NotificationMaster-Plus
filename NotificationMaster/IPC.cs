@@ -110,12 +110,11 @@ internal class IPC
     [EzIPC(NMAPINames.SendHttpRequest, false)]
     private bool SendHttpRequests(string requesterPlugin, List<HttpRequestElement> elements, string[][] replacements)
     {
-        PluginLog.Debug($"{requesterPlugin} requests to send HTTP requests:\n{elements.Print("\n")}");
+        PluginLog.Debug($"{requesterPlugin} requested HTTP delivery.");
         replacements ??= [];
         try
         {
-            P.httpMaster.DoRequests(elements, replacements);
-            return true;
+            return P.httpMaster.DoRequests(elements, replacements);
         }
         catch(Exception e)
         {
